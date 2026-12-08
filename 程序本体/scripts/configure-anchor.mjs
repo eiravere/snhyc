@@ -1,0 +1,11 @@
+import { openDatabase } from '../db.mjs';
+import { resolve } from 'node:path';
+import { douyinUrl } from '../integrations/lamp/douyin.mjs';
+const args = Object.fromEntries(process.argv.slice(2).map((value, index, list) => value.startsWith('--') ? [value.slice(2),list[index+1]] : []).filter(x => x.length));
+if (!args.name || !args['live-url']) throw new Error('用法：npm.cmd run anchor:configure -- --name 主播名称 --live-url https://live.douyin.com/直播间号');
+const url = douyinUrl(args['live-url']);
+const db = openDatabase(resolve(process.env.DATA_DIR || 'data'));
+const old = db.prepare('SELECT id FROM anchors WHERE name=? AND is_demo=0').get(args.name);
+if (old) db.prepare('UPDATE anchors SET live_url=? WHERE id=?').run(url.href, old.id);
+else db.prepare('INSERT INTO anchors(name,intro,live_url,is_demo) VALUES (?,?,?,0)').run(args.name,'内测主播',url.href);
+db.close(); console.log('真实内测主播已配置；重新进入网页可选择。礼物由后续主播端配置。');

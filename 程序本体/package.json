@@ -1,0 +1,35 @@
+{
+  "name": "shinian-fan-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "时念文化用户端、主播工作台与平台管理后台",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "share": "node scripts/share.mjs",
+    "serve": "node scripts/start.mjs",
+    "test": "node --test test/*.test.mjs",
+    "anchor:configure": "node scripts/configure-anchor.mjs",
+    "check:env": "node scripts/check-env.mjs",
+    "check:network": "node scripts/check-network.mjs",
+    "check:anchor-ui": "node scripts/check-anchor-ui.mjs",
+    "backup": "node scripts/backup.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "pretest": "npm run build:web",
+    "precheck:anchor-ui": "npm run build:web",
+    "check:anchor-switch": "node scripts/check-anchor-switch.mjs",
+    "precheck:anchor-switch": "npm run build:web"
+  },
+  "dependencies": {
+    "playwright-core": "^1.57.0",
+    "qrcode": "^1.5.4",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

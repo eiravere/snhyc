@@ -1,0 +1,66 @@
+{
+  "status": "paused_by_user",
+  "savedDate": "2026-12-07",
+  "timezone": "Asia/Shanghai",
+  "task": "将抖音直播伴侣本场榜自动采集接入时念文化，按场次保存、按日期累计贡献度，主播无需逐场点击或截图",
+  "userRequirements": [
+    "读取直播伴侣下播总结中的本场榜，保留平台原始贡献度口径",
+    "需要完整榜单，不能将部分实时榜冒充完整数据",
+    "按账号 ID 跨场累计，按选定日期导出",
+    "保留当前直播伴侣窗口和测试场次，不在不能保证保留榜单的情况下重启"
+  ],
+  "completed": [
+    "从本机直播伴侣 13.4.2 的资源代码定位真实 room_stats_top_list 请求：rankType=3、roomID、x-sub-web-id=1116",
+    "编写独立采集器、登录连接、场次识别、下播轮询、失败重试队列、按场次去重存档、按日期汇总及 CSV 导出",
+    "本机 roomStore 中的 FINISH 状态值为 4；无需操作榜单即可读取当前场次标识与开播时间",
+    "保存当前测试场次元数据至 data/companion/pending，不包含完整原始榜单",
+    "增加后台启动、首次连接、日期导出三个中文 cmd 入口",
+    "8 项核心测试通过，涉及接口错误、缺失账号、数值精度、去重、跨午夜归档、跨主播隔离、不完整数据与 CSV 公式防护",
+    "更新 README，明确采集器接入验证中、尚未接入工作台界面"
+  ],
+  "files": [
+    "integrations/companion/session.mjs",
+    "integrations/companion/collector.mjs",
+    "integrations/companion/connect.mjs",
+    "scripts/companion.mjs",
+    "scripts/start-companion.mjs",
+    "test/companion.test.mjs",
+    "首次连接计票.cmd",
+    "启动自动计票.cmd",
+    "导出累计贡献度.cmd",
+    "README.md"
+  ],
+  "currentEvidence": {
+    "roomId": "7716428862644620073",
+    "sourceProfile": "C:/Users/34996/AppData/Roaming/webcast_mate",
+    "nativeSession": "直播伴侣运行时 Windows 锁定 Cookies 数据库，根目录及 annie-session 分区均无法复制；未重启或修改伴侣",
+    "apiProbe": "未携带登录状态的真实请求返回 HTTP 200 / status_code 20003 / Please login first",
+    "browserAuthorization": "已打开独立 Edge 官方主播后台，尚未完成登录及真实榜单验证；用户要求暂停后已停止此 Node 授权等待进程",
+    "authProcessStopped": true,
+    "backgroundCollectorStarted": false,
+    "realRankCaptured": false,
+    "fullRankVerified": false,
+    "workbenchIntegrated": false
+  },
+  "nextStepsAfterUserResumes": [
+    "确认是否继续独立浏览器首次授权，保留直播伴侣当前总结页",
+    "实测网页登录会话是否被伴侣的数据接口接受；不接受时不能宣称登录连接成功",
+    "读取当前场次完整原始榜单，与页面上的两名观众及数值 5、3 核对；确认总人数、隐藏账号、分页或人数上限",
+    "审查并验证授权账号归属、接口数值口径和连接凭据生命周期",
+    "验证登录连接后启动、跨场切换、断线与进程重启的真实流程",
+    "真实采集通过后再将状态、日期筛选与导出接入主播工作台，完成相应权限检查及隔离回归"
+  ],
+  "resumeCommands": [
+    "node --test test/companion.test.mjs",
+    "node scripts/companion.mjs --connect",
+    "node scripts/companion.mjs --once",
+    "node scripts/start-companion.mjs"
+  ],
+  "limitations": [
+    "实现代码已保存，真实接口读取尚未成功；不能说自动获取已完成",
+    "series 条目数等于 total 只证明接口人数匹配，不能单独证明平台全量或无上限",
+    "原始页面标签是点赞送礼，不自行换算为音浪、抖币或活动票数",
+    "未运行整个项目的全量回归；当前验证为 8 项新增核心测试与新增脚本语法检查",
+    "本次暂停后停止开发、授权等待及采集操作，等待用户明确恢复"
+  ]
+}

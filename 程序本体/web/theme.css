@@ -1,0 +1,791 @@
+/* ==========================================================================
+   时念文化 · 白给版 v0.04 — 真实主站 1:1 还原旗舰预览架构
+   - 彻底去除老式左侧大侧边栏，升级为顶栏一体式二游机能导航
+   - 首页重构为「左应援中控台 + 右精致海报画框 + 下应援跑马灯」（手机端海报自动置顶）
+   - 回馈礼页为 Steam 式「左横向单列 + 右固定详情栏」
+   - 实时从 .full-promo / .artwork-hero / .auth-art / .hero 提取多原色
+   ========================================================================== */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --safe-bottom: var(--sab);
+  --mobile-nav-space: 76px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-hover: 0.3s;
+
+  --bg: #e5e8f0;
+  --bg-surface: #eff1f7;
+  --bg-subtle: #dfe3ee;
+  --bg-elev: rgba(235, 238, 246, 0.92);
+  --ink: #1c2033;
+  --ink-2: #474e68;
+  --muted: #6f7793;
+  --block-bg: #1e2336;
+  --block-fg: #eef1f8;
+  --line: rgba(28, 32, 51, 0.12);
+  --line-strong: rgba(28, 32, 51, 0.25);
+
+  --accent: #1496b0;
+  --accent-2: #6d5bb8;
+  --accent-3: #d6507f;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(20, 150, 176, 0.12);
+  --accent-2-soft: rgba(109, 91, 184, 0.12);
+  --grid-line: rgba(28, 32, 51, 0.045);
+
+  --radius-card: 6px;
+  --cta-clip: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+html[data-theme="dark"] {
+  --bg: #0b0d12;
+  --bg-surface: #12151e;
+  --bg-subtle: #181c28;
+  --bg-elev: rgba(16, 19, 28, 0.9);
+  --ink: #f0f2f7;
+  --ink-2: #b2bad0;
+  --muted: #76809b;
+  --block-bg: #eef2fa;
+  --block-fg: #0b0d12;
+  --line: rgba(240, 244, 255, 0.11);
+  --line-strong: rgba(24, 230, 245, 0.42);
+
+  --accent: #18e6f5;
+  --accent-2: #9b87f5;
+  --accent-3: #ff4785;
+  --accent-fg: #070a10;
+  --accent-soft: rgba(24, 230, 245, 0.14);
+  --accent-2-soft: rgba(155, 135, 245, 0.14);
+  --grid-line: rgba(255, 255, 255, 0.032);
+}
+
+html, body {
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+  transition: background-color 0.35s var(--ease-out), color 0.35s var(--ease-out);
+}
+body {
+  background-image:
+    radial-gradient(50% 36% at 10% 0%, var(--accent-soft), transparent 70%),
+    radial-gradient(44% 34% at 92% 6%, var(--accent-2-soft), transparent 70%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px !important;
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+/* ==========================================================================
+   1. FULL-BLEED CINEMATIC LOGIN GATE (.auth-shell)
+   ========================================================================== */
+.auth-shell {
+  position: relative !important;
+  min-height: 100vh !important;
+  display: grid !important;
+  grid-template-columns: 1.25fr minmax(360px, 430px) !important;
+  align-items: center !important;
+  gap: clamp(20px, 4vw, 52px) !important;
+  padding: clamp(24px, 4vw, 48px) clamp(18px, 5vw, 60px) calc(32px + var(--sab)) !important;
+  overflow: hidden !important;
+  background: #090b10 !important;
+}
+.auth-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgba(9, 11, 16, 0.36) 0%, rgba(9, 11, 16, 0.18) 44%, rgba(9, 11, 16, 0.85) 75%, rgba(9, 11, 16, 0.95) 100%),
+    linear-gradient(to top, rgba(9, 11, 16, 0.9) 0%, transparent 42%);
+}
+html[data-theme="light"] .auth-shell::before {
+  background:
+    linear-gradient(100deg, rgba(16, 20, 34, 0.28) 0%, rgba(16, 20, 34, 0.14) 45%, rgba(229, 232, 240, 0.82) 74%, rgba(229, 232, 240, 0.96) 100%),
+    linear-gradient(to top, rgba(14, 18, 30, 0.82) 0%, transparent 42%);
+}
+.auth-story {
+  position: static !important; background: transparent !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
+  min-height: 460px; display: flex !important; flex-direction: column !important; justify-content: flex-end !important; gap: 16px;
+}
+.auth-story > *:not(.auth-art) { position: relative; z-index: 3; }
+.auth-art {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  max-height: none !important; border-radius: 0 !important; margin: 0 !important;
+  object-fit: cover !important; object-position: 35% 22% !important; z-index: 0 !important;
+  animation: shinianClipReveal 0.8s var(--ease-out) forwards;
+}
+@keyframes shinianClipReveal {
+  0% { clip-path: inset(0 50% 0 50%); transform: scale(1.09); opacity: 0.3; }
+  100% { clip-path: inset(0 0% 0 0%); transform: scale(1.02); opacity: 1; }
+}
+@keyframes shinianFadeUp {
+  0% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.auth-story .brand {
+  position: absolute !important; top: clamp(20px, 3vw, 36px); left: clamp(18px, 5vw, 60px); z-index: 4;
+  background: rgba(12, 15, 24, 0.72); backdrop-filter: blur(10px);
+  padding: 7px 14px; border-left: 3px solid var(--accent); border-radius: 4px;
+}
+.auth-story .brand b { color: #ffffff !important; }
+.auth-story .brand span { color: rgba(220, 232, 250, 0.75) !important; }
+.story-copy { color: #ffffff !important; animation: shinianFadeUp 0.5s var(--ease-out) 0.72s both; }
+.story-copy .eyebrow {
+  display: inline-block; font-family: ui-monospace, monospace; font-size: 11px !important; font-weight: 800;
+  letter-spacing: 1px; padding: 4px 10px; background: rgba(14, 17, 26, 0.85);
+  color: var(--accent) !important; border-left: 3px solid var(--accent); margin-bottom: 12px;
+}
+.story-copy h1 {
+  font-size: clamp(32px, 4.4vw, 54px) !important; font-weight: 900 !important; line-height: 1.12 !important;
+  color: #ffffff !important; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.52); margin: 0 0 12px !important;
+}
+.story-copy h1 span { color: var(--accent) !important; }
+.story-copy p { color: rgba(235, 242, 255, 0.88) !important; font-size: 14.5px !important; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); }
+.story-foot {
+  color: rgba(230, 238, 250, 0.85) !important; font-family: ui-monospace, monospace; font-size: 11.5px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.22); padding-top: 12px;
+  animation: shinianFadeUp 0.5s var(--ease-out) 0.80s both;
+}
+.auth-panel { position: relative; z-index: 3; background: transparent !important; padding: 0 !important; animation: shinianFadeUp 0.52s var(--ease-out) 0.88s both; }
+.auth-card {
+  background: var(--bg-surface) !important; color: var(--ink) !important;
+  border: 1px solid var(--line-strong) !important; border-top: 3px solid transparent !important;
+  border-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)) 1 0 0 0 !important;
+  border-radius: var(--radius-card) !important; box-shadow: 0 24px 60px rgba(10, 14, 26, 0.34) !important;
+  padding: 26px 24px 22px !important;
+}
+.auth-tabs { background: var(--bg-subtle) !important; border: 1px solid var(--line) !important; border-radius: 4px !important; padding: 3px !important; }
+.auth-tabs button { border-radius: 3px !important; color: var(--muted) !important; font-weight: 750 !important; transition: all var(--dur-hover) var(--ease-out) !important; }
+.auth-tabs button.selected { background: var(--block-bg) !important; color: var(--block-fg) !important; box-shadow: none !important; }
+.auth-copyright { color: rgba(235, 240, 252, 0.7) !important; text-align: center; margin-top: 12px !important; font-size: 11.5px !important; }
+html[data-theme="light"] .auth-copyright { color: var(--muted) !important; }
+
+/* ==========================================================================
+   2. CUSTOM TACTICAL LEFT RAIL (PC & Landscape) + CUSTOM BOTTOM DOCK (Mobile)
+   ========================================================================== */
+.layout {
+  display: grid !important;
+  grid-template-columns: 228px minmax(0, 1fr) !important;
+  min-height: 100vh !important;
+  background: transparent !important;
+}
+
+/* Custom Tactical Left Sidebar (PC & Landscape Tablet) */
+.sidebar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 60 !important;
+  width: 228px !important;
+  height: 100vh !important;
+  padding: 20px 14px 18px !important;
+  background: var(--bg-surface) !important;
+  border-right: 1px solid var(--line) !important;
+  border-top: 3px solid transparent !important;
+  border-image: linear-gradient(90deg, var(--accent), var(--accent-2)) 1 0 0 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 18px !important;
+  overflow-y: auto !important;
+}
+.sidebar .brand {
+  padding: 8px 10px !important;
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--line) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 4px !important;
+}
+.sidebar .brand img { display: none !important; }
+.sidebar .brand::before {
+  content: ">ω<";
+  width: 34px;
+  height: 30px;
+  border-radius: 4px;
+  background: var(--block-bg);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.sidebar .nav-caption {
+  font-family: ui-monospace, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.2px !important;
+  color: var(--muted) !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+}
+.sidebar nav {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+.sidebar .nav-item {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border-radius: 4px !important;
+  color: var(--ink-2) !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  border: 1px solid transparent !important;
+  border-left: 3px solid transparent !important;
+  transition: transform var(--dur-hover) var(--ease-out), background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out) !important;
+}
+.sidebar .nav-item:hover {
+  transform: translateX(3px);
+  background: var(--bg-subtle) !important;
+  color: var(--ink) !important;
+}
+.sidebar .nav-item.active {
+  background: var(--block-bg) !important;
+  color: var(--block-fg) !important;
+  border-left-color: var(--accent) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+/* Replace old sidebar-bottom with custom theme & palette dock */
+.sidebar .sidebar-bottom {
+  margin-top: auto !important;
+  padding-top: 14px !important;
+  border-top: 1px solid var(--line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+.sidebar .sidebar-bottom .tiny-flower,
+.sidebar .sidebar-bottom p,
+.sidebar .sidebar-bottom .beta {
+  display: none !important;
+}
+.shinian-rail-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shinian-rail-palette {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.shinian-rail-theme-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 750;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition: all var(--dur-hover) var(--ease-out);
+}
+.shinian-rail-theme-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Main Workspace beside Left Rail */
+.workspace {
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 0 clamp(14px, 3vw, 28px) calc(86px + var(--sab)) !important;
+  min-width: 0;
+}
+.topbar {
+  position: static !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 14px 0 4px !important;
+  min-height: 0 !important;
+}
+.topbar .breadcrumb {
+  font-family: ui-monospace, monospace;
+  font-size: 11px !important;
+  color: var(--muted) !important;
+  letter-spacing: 0.6px;
+}
+.workspace main { padding: 8px 0 24px !important; max-width: none !important; margin: 0 !important; }
+.page-heading { margin-bottom: 16px !important; padding-bottom: 12px !important; border-bottom: 1px solid var(--line); }
+.page-heading h1 { font-size: clamp(20px, 2.4vw, 26px) !important; font-weight: 850 !important; color: var(--ink) !important; }
+.page-heading p { font-size: 12.5px !important; color: var(--muted) !important; }
+
+.brand b, h1, h2, h3 { color: var(--ink) !important; }
+.brand span, .muted, .gift-body > p, .menu-row small, .form-note { color: var(--muted) !important; }
+.beta {
+  font-family: ui-monospace, monospace; font-size: 10.5px !important; font-weight: 800 !important;
+  background: var(--accent-soft) !important; color: var(--accent) !important;
+  border: 1px solid var(--line-strong) !important; border-radius: 4px !important;
+}
+.eyebrow { color: var(--accent) !important; font-family: ui-monospace, monospace; letter-spacing: 0.8px; }
+
+/* Buttons & Inputs — Strict 0.3s ease-out */
+.button {
+  border-radius: 4px !important; font-weight: 750 !important;
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out) !important;
+}
+.button:hover:not(:disabled) { transform: translateY(-2px) !important; }
+.button.primary {
+  background: linear-gradient(115deg, var(--accent), var(--accent-2)) !important;
+  color: var(--accent-fg) !important; clip-path: var(--cta-clip);
+}
+.button.primary:hover:not(:disabled) { box-shadow: 0 10px 24px var(--accent-soft) !important; filter: brightness(1.06); }
+.button.dark { background: var(--block-bg) !important; color: var(--block-fg) !important; }
+.button.soft, .button.outline {
+  background: var(--bg-surface) !important; border: 1px solid var(--line-strong) !important; color: var(--ink) !important;
+}
+.button.soft:hover:not(:disabled), .button.outline:hover:not(:disabled) { border-color: var(--accent) !important; color: var(--accent) !important; }
+
+input, textarea, select {
+  background: var(--bg-subtle) !important; border: 1px solid var(--line) !important; border-radius: 4px !important; color: var(--ink) !important;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent) !important; background: var(--bg-surface) !important; outline: none !important; }
+
+/* Cards */
+.stat-card, .gift-card, .form-card, .menu-card, .identity-card, .inbox-card, .claim-card, .binding-tip, .anchor-switch, .demo-banner {
+  background: var(--bg-surface) !important; border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+  color: var(--ink) !important;
+  transition: transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out) !important;
+}
+.stat-card:hover, .gift-card:hover, .claim-card:hover {
+  transform: translateY(-3px); border-color: var(--accent) !important; box-shadow: 0 14px 28px var(--accent-soft) !important;
+}
+.stat-card b { color: var(--ink) !important; }
+.stat-icon { background: var(--accent-soft) !important; color: var(--accent) !important; border-radius: 4px !important; }
+
+/* ==========================================================================
+   3. HOME HUB 2-COLUMN EDITORIAL LAYOUT (Left Console + Right Framed Poster)
+   ========================================================================== */
+.shinian-home-hub {
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+.shinian-home-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)) 1 0 0 0;
+  border-radius: var(--radius-card);
+}
+.shinian-home-left .stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+.shinian-home-left .stat-card {
+  padding: 12px !important;
+  background: var(--bg-subtle) !important;
+  box-shadow: none !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+}
+.shinian-home-right {
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shinian-home-right .artwork-hero,
+.shinian-home-right .hero {
+  margin: 0 !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  background: #12151f !important;
+  color: #f4f6fb !important;
+}
+.shinian-home-right .artwork-hero .full-promo {
+  width: 100% !important;
+  aspect-ratio: 16 / 10 !important;
+  max-height: 360px !important;
+  object-fit: cover !important;
+  object-position: center 20% !important;
+  display: block !important;
+}
+.shinian-home-right .promo-meta {
+  padding: 12px 14px !important;
+  background: var(--bg-subtle) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+.shinian-home-right .promo-meta h2 { font-size: 16px !important; margin: 2px 0 0 !important; color: var(--ink) !important; }
+.hero h1, .hero h2, .hero h3, .hero b { color: #ffffff !important; }
+.hero p, .hero small, .hero .muted { color: rgba(232, 238, 252, 0.8) !important; }
+.hero .hero-tag { color: var(--accent) !important; }
+
+.shinian-palette-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.shinian-swatches { display: inline-flex; align-items: center; gap: 6px; }
+.shinian-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.3); display: inline-block; }
+
+.shinian-marquee {
+  overflow: hidden; padding: 9px 0; margin: 0 0 16px; border-radius: var(--radius-card);
+  background: var(--block-bg); color: var(--block-fg); border-left: 3px solid var(--accent);
+}
+.shinian-marquee-track { display: flex; width: max-content; gap: 32px; animation: shinianMarquee 26s linear infinite; }
+.shinian-marquee:hover .shinian-marquee-track { animation-play-state: paused; }
+@keyframes shinianMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.shinian-marquee-item { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.shinian-marquee-item b { color: var(--accent); font-family: ui-monospace, monospace; margin-right: 6px; }
+
+.shinian-home-portal {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 16px 20px; background: var(--bg-surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); border-radius: var(--radius-card);
+}
+
+/* ==========================================================================
+   4. STEAM-STYLE MASTER-DETAIL GIFTS PAGE
+   ========================================================================== */
+.shinian-steam-wrap {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.95fr); gap: 20px; align-items: start; margin-top: 14px;
+}
+.gift-grid.gifts-page.steam-mode { display: flex !important; flex-direction: column !important; gap: 10px !important; grid-template-columns: none !important; }
+.gift-grid.gifts-page.steam-mode .gift-card {
+  display: grid !important; grid-template-columns: 112px minmax(0, 1fr) !important; align-items: center !important;
+  padding: 8px 14px 8px 8px !important; gap: 14px !important; border-left: 3px solid transparent !important; cursor: pointer;
+}
+.gift-grid.gifts-page.steam-mode .gift-card:hover { transform: translateX(4px) !important; border-left-color: var(--accent) !important; }
+.gift-grid.gifts-page.steam-mode .gift-card.steam-selected {
+  border-color: var(--accent) !important; border-left-width: 4px !important; border-left-color: var(--accent) !important;
+  background: var(--bg-subtle) !important; box-shadow: 0 10px 26px var(--accent-soft) !important;
+}
+.gift-grid.gifts-page.steam-mode .gift-image { width: 112px !important; height: 74px !important; aspect-ratio: auto !important; border-radius: 4px !important; overflow: hidden !important; }
+.gift-grid.gifts-page.steam-mode .gift-image .requirement {
+  font-size: 10px !important; padding: 1px 6px !important; bottom: 4px !important; top: auto !important; left: 4px !important;
+  background: var(--block-bg) !important; color: var(--block-fg) !important; border: 0 !important;
+}
+.gift-grid.gifts-page.steam-mode .gift-body { padding: 0 !important; gap: 6px !important; }
+.gift-grid.gifts-page.steam-mode .gift-body > p { display: none !important; }
+.gift-grid.gifts-page.steam-mode .gift-bottom { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+
+.shinian-steam-detail {
+  position: sticky; top: 74px; background: var(--bg-surface); border: 1px solid var(--line-strong);
+  border-top: 3px solid transparent; border-image: linear-gradient(90deg, var(--accent), var(--accent-2)) 1 0 0 0;
+  border-radius: var(--radius-card); overflow: hidden; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.14);
+}
+.steam-detail-img { width: 100%; height: 196px; object-fit: cover; display: block; background: var(--bg-subtle); border-bottom: 1px solid var(--line); }
+.steam-detail-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.steam-detail-desc { font-size: 13px; line-height: 1.6; color: var(--ink-2); padding: 10px 12px; background: var(--bg-subtle); border-left: 2px solid var(--accent); }
+
+dialog#modal { background: var(--bg-surface) !important; color: var(--ink) !important; border: 1px solid var(--line-strong) !important; border-top: 3px solid var(--accent) !important; border-radius: var(--radius-card) !important; }
+dialog#modal::backdrop { background: rgba(8, 10, 16, 0.65) !important; backdrop-filter: blur(6px); }
+/* Custom Floating Bottom Dock for Mobile & Portrait Screens */
+.mobile-nav {
+  display: none !important;
+  position: fixed !important;
+  left: calc(12px + var(--sal)) !important;
+  right: calc(12px + var(--sar)) !important;
+  bottom: calc(10px + var(--sab)) !important;
+  z-index: 70 !important;
+  padding: 6px !important;
+  border-radius: 10px !important;
+  background: var(--bg-elev) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line-strong) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 6px !important;
+}
+.mobile-nav .nav-item {
+  border-radius: 6px !important;
+  padding: 7px 4px !important;
+  font-size: 11.5px !important;
+  font-weight: 750 !important;
+  color: var(--muted) !important;
+  transition: background var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out) !important;
+}
+.mobile-nav .nav-item.active {
+  background: var(--block-bg) !important;
+  color: var(--block-fg) !important;
+}
+
+/* Floating Theme Switcher: visible on Login & Mobile (hidden on Desktop App since it's embedded in the Left Rail!) */
+#shinian-theme-fab {
+  position: fixed; right: calc(14px + var(--sar)); bottom: calc(82px + var(--sab)); z-index: 80;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px;
+  font-size: 12px; font-weight: 750; background: var(--block-bg); color: var(--block-fg);
+  border: 1px solid var(--accent); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25); cursor: pointer;
+  transition: transform var(--dur-hover) var(--ease-out);
+}
+#shinian-theme-fab:hover { transform: translateY(-2px); }
+@media (min-width: 901px) {
+  body.shinian-has-rail #shinian-theme-fab { display: none !important; }
+}
+
+/* ==========================================================================
+   5. MULTI-DEVICE ADAPTATION (PC & Landscape = Left Rail | Mobile = Bottom Dock)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr !important; }
+  .sidebar { display: none !important; }
+  .mobile-nav { display: grid !important; }
+  .shinian-home-hub { grid-template-columns: 1fr; }
+  .shinian-home-right { order: -1; padding: 0; overflow: hidden; }
+  .shinian-home-left .stats-grid { grid-template-columns: 1fr !important; }
+  .shinian-steam-wrap { grid-template-columns: 1fr; }
+  .shinian-steam-detail { display: none; }
+}
+@media (min-width: 821px) and (max-width: 1080px) {
+  .auth-shell { grid-template-columns: minmax(0, 1.05fr) minmax(320px, 375px) !important; gap: 24px !important; padding: 28px !important; }
+}
+@media (max-width: 820px) {
+  .auth-shell { grid-template-columns: 1fr !important; align-items: end !important; justify-items: center !important; gap: 18px !important; padding: calc(16px + var(--sat)) 16px calc(24px + var(--sab)) !important; }
+  .auth-shell::before { background: linear-gradient(to bottom, rgba(12, 15, 24, 0.14) 0%, rgba(12, 15, 24, 0.52) 42%, rgba(12, 15, 24, 0.92) 100%) !important; }
+  .auth-story { min-height: 230px !important; width: 100%; }
+  .auth-story .brand { position: static !important; width: fit-content; margin-bottom: auto; }
+  .auth-panel { width: 100%; max-width: 500px; }
+}
+
+
+/* === v0.06 暗色模式选中/悬停高对比度全面修复 + 4图实时取色测试条 === */
+.sidebar .nav-item.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-left: 3px solid var(--accent) !important;
+  box-shadow: none !important;
+}
+.sidebar .nav-item.active span,
+.sidebar .nav-item.active svg {
+  color: var(--accent) !important;
+}
+.menu-row {
+  background: transparent !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line) !important;
+  transition: background var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out) !important;
+}
+.menu-row b { color: var(--ink) !important; }
+.menu-row small { color: var(--muted) !important; }
+.menu-row:hover,
+.menu-row:focus-visible {
+  background: var(--bg-subtle) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 3px 0 0 var(--accent) !important;
+}
+.menu-row:hover b,
+.menu-row:focus-visible b {
+  color: var(--accent) !important;
+}
+.menu-row.logout b { color: var(--accent-3) !important; }
+.menu-icon {
+  background: var(--bg-subtle) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 6px !important;
+}
+.binding-pill {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.icon-button, .user-trigger {
+  color: var(--ink) !important;
+}
+.icon-button:hover, .user-trigger:hover {
+  background: var(--bg-subtle) !important;
+  color: var(--accent) !important;
+}
+.anchor-option {
+  background: var(--bg-subtle) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+.anchor-option:hover, .anchor-option.chosen {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  color: var(--ink) !important;
+}
+.anchor-option b { color: var(--ink) !important; }
+.anchor-option small { color: var(--muted) !important; }
+.identity-divider { background: var(--line) !important; }
+.page-footer { border-top-color: var(--line) !important; color: var(--muted) !important; }
+
+/* 4-Artwork Live Auto-Color Switcher in Left Rail & Home */
+.shinian-art-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.shinian-art-btn {
+  padding: 5px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all var(--dur-hover) var(--ease-out);
+}
+.shinian-art-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.shinian-art-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+
+/* === v0.08 全站暗色模式死角清扫（信箱气泡、空状态卡片、弹窗关闭按钮、规则提示） === */
+.messages {
+  background: var(--bg) !important;
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.message {
+  background: var(--bg-subtle) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+.message.user {
+  background: var(--accent-soft) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--ink) !important;
+}
+.message p { color: var(--ink) !important; }
+.message time { color: var(--muted) !important; }
+.inbox-header, #message-form {
+  background: var(--bg-surface) !important;
+  color: var(--ink) !important;
+}
+.empty-state {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  color: var(--ink) !important;
+}
+.empty-state h3 { color: var(--ink) !important; }
+.empty-state p { color: var(--muted) !important; }
+.empty-state .icon { color: var(--accent) !important; opacity: 0.85; }
+.rules-note {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink-2) !important;
+  border-radius: var(--radius-card) !important;
+}
+.modal-close {
+  background: var(--bg-subtle) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.modal-close:hover {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+.detail-rules > div,
+.mini-claims > div,
+.challenge-box,
+.verified-account,
+.lamp-preview,
+.collector-status {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+}
+.detail-rules b, .verified-account b, .lamp-preview b { color: var(--ink) !important; }
+.detail-rules span, .verified-account p, .lamp-preview p { color: var(--muted) !important; }
+.gift-heading .count {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--line-strong) !important;
+}
+
+/* 移除右侧海报卡片内冗余的探索/查看回馈礼按钮 */
+.shinian-home-right .promo-meta .button, .shinian-home-right .hero .button { display: none !important; }
+
+
+/* === v0.12 登录卡片向中间靠拢 + 登录小细节修复 + 首页上下双跑马灯 === */
+@media (min-width: 1081px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1.05fr) minmax(380px, 440px) !important;
+    padding-left: clamp(48px, 8vw, 150px) !important;
+    padding-right: clamp(72px, 14vw, 260px) !important;
+    gap: clamp(28px, 4vw, 64px) !important;
+  }
+}
+.auth-tabs {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+}
+.auth-tabs button {
+  width: 100% !important;
+}
+.auth-card .divider span {
+  background: var(--bg-surface) !important;
+  color: var(--muted) !important;
+  padding: 0 10px !important;
+}
+.auth-card .divider::before {
+  background: var(--line) !important;
+}
+
+/* Dual Top & Bottom Marquees (Low-Glare & Balanced) */
+.shinian-marquee {
+  background: var(--bg-surface) !important;
+  color: var(--ink-2) !important;
+  border: 1px solid var(--line) !important;
+  border-left: 3px solid var(--accent) !important;
+  margin: 0 0 16px !important;
+}
+.shinian-marquee.marquee-bottom {
+  margin: 18px 0 6px !important;
+  border-left: 1px solid var(--line) !important;
+  border-right: 3px solid var(--accent-2) !important;
+}
+.shinian-marquee.marquee-bottom .shinian-marquee-track {
+  animation-direction: reverse;
+}

@@ -1,0 +1,12 @@
+# 敏感数据与本地运行环境（严禁提交至 Git 仓库）
+服务器数据/
+程序本体/runtime/
+程序本体/node_modules/
+程序本体/.local/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+tunnel-token.txt
+*.log
+.DS_Store
+Thumbs.db
